@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Curvebench · Effort curves</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="curvebench.png">
+  <link rel="apple-touch-icon" href="curvebench.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    const systemTheme=matchMedia('(prefers-color-scheme: dark)');
+    let preference='system';
+    try {
+      const saved=localStorage.getItem('curvebench.theme');
+      if(saved==='light'||saved==='dark')preference=saved;
+    }catch{}
+    document.documentElement.dataset.theme=preference==='system'?(systemTheme.matches?'dark':'light'):preference;
+  </script>
+  <script defer src="data.js"></script>
+  <script defer src="aa-update.js"></script>
+  <script defer src="chart-4.4.1.umd.js"></script>
+  <script defer src="chart.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="identity">
+      <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
+        <rect width="36" height="36" fill="var(--a)" rx="8"/>
+        <path d="M7 25 14 14l7 6 8-11" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="29" cy="9" r="2.5" fill="white"/><circle cx="7" cy="25" r="2.5" fill="white"/>
+      </svg>Curvebench
+    </div>
+    <label class="benchmark"><i data-icon="layers"></i>
+      <select id="benchmark" aria-label="Benchmark">
+        <option value="aa">Artificial Analysis</option>
+        <option value="aa50">AA v5.0 archive</option>
+        <option value="arena">Agent Arena Index</option>
+        <option value="swe">SWE-bench Pro</option>
+      </select><i data-icon="down"></i>
+    </label>
+    <button id="manage"><i data-icon="database"></i>Manage data</button>
+    <div id="theme" class="segmented" role="group" aria-label="Theme">
+      <button data-choice="system" title="Follow system appearance">System</button>
+      <button data-choice="light">Light</button>
+      <button data-choice="dark">Dark</button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Effort curves</h1>
+        <div class="meta"><i data-icon="calendar"></i><span id="date"></span><span class="dot"></span><a id="source" target="_blank" rel="noopener"><span id="sourceName"></span><i data-icon="external"></i></a></div>
+      </div>
+      <div class="intro-actions">
+        <button id="update" data-fetch title="Fetch the latest Artificial Analysis snapshot"><i data-icon="refresh"></i>Update data</button>
+        <button class="primary" data-add><i data-icon="plus"></i>Add point</button>
+      </div>
+    </div>
+    <div id="storageWarning" role="alert" hidden></div>
+    <div id="feedStatus" hidden>
+      <span role="status" id="feedResult"></span>
+      <button id="undoFetch" hidden>Undo</button>
+      <button class="icon" id="dismissFetch" aria-label="Dismiss update status"><i data-icon="close"></i></button>
+    </div>
+    <section class="card hero" aria-label="Model comparison chart">
+      <div class="controls">
+        <label class="picker a"><span><span class="sample"></span>Model A</span><select id="a" aria-label="Model A"></select><i data-icon="down"></i></label>
+        <button id="swap" class="icon" title="Swap models" aria-label="Swap models"><i data-icon="swap"></i></button>
+        <label class="picker b"><span><span class="sample"></span>Model B</span><select id="b" aria-label="Model B"></select><i data-icon="down"></i></label>
+        <label class="toggle"><input id="context" type="checkbox" role="switch"><span></span>Show other models</label>
+      </div>
+      <div id="chart" role="group" aria-label="Model scores by log cost"></div>
+      <div id="legend" aria-label="Effort markers"></div>
+      <div id="note" hidden></div>
+    </section>
+    <section class="card" aria-labelledby="compareTitle">
+      <div class="section-title analysis-head"><h2 id="compareTitle">Comparison</h2>
+        <button class="icon help" id="explain" aria-label="How the comparison works" title="How the comparison works"><i data-icon="info"></i></button>
+        <div class="modes segmented" role="group" aria-label="Comparison method">
+          <button data-mode="cost" aria-pressed="true">Same cost</button>
+          <button data-mode="score" aria-pressed="false">Same score</button>
+          <button data-mode="returns" aria-pressed="false">Marginal returns</button>
+        </div>
+      </div>
+      <div class="inner" id="target" hidden>
+        <label for="slider">Target score <strong id="targetValue"></strong></label>
+        <input type="range" id="slider" aria-label="Target score">
+        <div id="targetResult" aria-live="polite"></div>
+      </div>
+      <p id="method"></p>
+      <div id="comparison"></div>
+    </section>
+    <section class="card" aria-labelledby="pointsTitle">
+      <div class="section-title"><h2 id="pointsTitle">Model data</h2></div>
+      <div class="inner scroll" id="raw"></div>
+    </section>
+    <footer><span id="attribution"></span><span id="count"></span></footer>
+  </main>
+
+  <dialog id="manager" aria-labelledby="managerTitle">
+    <div class="dialog-head"><h2 id="managerTitle">Manage data</h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></div>
+    <div class="tools">
+      <button id="manageUpdate" data-fetch><i data-icon="refresh"></i>Update data</button>
+      <button id="bulkEdit" data-update><i data-icon="edit"></i>Bulk edit</button>
+      <button id="refresh"><i data-icon="refresh"></i>Refresh data</button>
+      <button id="import"><i data-icon="upload"></i>Import JSON</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <button id="export"><i data-icon="download"></i>Export JSON</button>
+      <button class="primary" data-add><i data-icon="plus"></i>Add point</button>
+    </div>
+    <p class="hint" id="dataHint"></p>
+    <div id="loadError" class="error" role="alert"></div>
+    <input id="search" type="search" placeholder="Search models or efforts" aria-label="Search data">
+    <div id="all" class="scroll"></div>
+    <div class="dialog-foot"><span id="total"></span><button id="reset"><i data-icon="reset"></i>Reset to built-in data</button></div>
+  </dialog>
+  <dialog id="updater" aria-labelledby="updateTitle">
+    <div class="dialog-head"><h2 id="updateTitle">Bulk edit Artificial Analysis</h2><button class="icon" data-close aria-label="Close update"><i data-icon="close"></i></button></div>
+    <p class="hint">Paste a table with headers or load a CSV, TSV or JSON file. Use cost per task in USD. <a href="https://artificialanalysis.ai/models" target="_blank" rel="noopener">View leaderboard ↗</a></p>
+    <div class="update-tools">
+      <button id="readFile"><i data-icon="upload"></i>Load file</button>
+      <input type="file" id="localData" accept=".csv,.tsv,.txt,.json" hidden>
+      <button id="fromURL" aria-expanded="false" aria-controls="urlGroup">Load from URL</button>
+      <button id="template">Edit selected models</button>
+    </div>
+    <div id="urlGroup" hidden>
+      <p class="hint">Use a public HTTPS data file that allows browser access. Leaderboard page links won’t work.</p>
+      <div class="update-tools"><input id="dataURL" type="url" aria-label="Data file URL" placeholder="https://example.org/scores.csv"><button id="getURL">Load</button></div>
+    </div>
+    <textarea id="pasteRows" aria-label="Update rows" spellcheck="false" placeholder="Model,Effort,Index,Cost,Minutes&#10;Claude Sonnet 5.5,High,37.7,1.98,8.5"></textarea>
+    <div class="update-options">
+      <label>Snapshot date<input id="asOf" type="date"></label>
+      <label>Index version<input id="aaVersion" type="text" placeholder="5.1" maxlength="16"></label>
+      <label>Apply to<select id="strategy"><option value="merge">Matching efforts</option><option value="replace">Entire dataset</option></select></label>
+    </div>
+    <p class="hint" id="updateHint"></p>
+    <div id="changeList" class="scroll" hidden></div>
+    <div id="updateError" class="error" role="alert"></div>
+    <div class="dialog-foot"><span id="changes" role="status"></span><button data-close>Cancel</button><button class="primary" id="applyUpdate" disabled>Apply update</button></div>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <div class="dialog-head"><h2 id="editorTitle">Add point</h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></div>
+    <form id="form" novalidate>
+      <label>Model<input name="model" list="models" maxlength="100" required placeholder="Select or type a model" autocomplete="off"><small class="error"></small></label>
+      <datalist id="models"></datalist>
+      <div class="pair">
+        <label>Effort<select name="effort" required></select><small class="error"></small></label>
+        <label><span id="scoreLabel">Index</span><input name="index" type="number" step="any" min="0" required placeholder="e.g. 45"><small class="error"></small></label>
+        <label>Cost per task ($)<input name="cost" type="number" step="any" min="0" required placeholder="e.g. 2.43"><small class="error"></small></label>
+        <label>Minutes per task<input name="minutes" type="number" step="any" min="0" placeholder="Optional"><small class="error"></small></label>
+      </div>
+      <label class="check"><input name="mixed" type="checkbox">From a different snapshot</label>
+      <label class="check"><input name="approx" type="checkbox">Includes an estimated value</label>
+      <p class="hint" id="replace">Saving an existing model and effort replaces that point.</p>
+      <div class="dialog-foot"><button type="button" data-close>Cancel</button><button type="submit" class="primary" id="save">Save point</button></div>
+    </form>
+  </dialog>
+  <dialog id="message" aria-labelledby="messageTitle">
+    <div class="dialog-head"><h2 id="messageTitle"></h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></div>
+    <p id="details"></p>
+    <div class="dialog-foot"><button data-close id="cancel">Cancel</button><button class="primary" id="confirm">OK</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
