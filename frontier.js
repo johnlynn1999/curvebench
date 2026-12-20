@@ -81,6 +81,7 @@ const frontier=(()=>{
     const root=$('frontier'),w=root.clientWidth,h=root.clientHeight;
     if(chart){chart.destroy();chart=null}
     if(!state || !state.best.length || w<110){
+      chartView.clear(root);
       root.innerHTML='<p class="empty">Add points to see the Pareto frontier.</p>';
       return;
     }
@@ -108,7 +109,7 @@ const frontier=(()=>{
       x.min=Math.max(Number.MIN_VALUE,10**(Math.log10(lo)-pad));
       x.max=Math.min(Number.MAX_VALUE,10**(Math.log10(hi)+pad));
       x.bounds='data';
-      x.afterBuildTicks=s=>{s.ticks=plot.logTicks(x.min,x.max,w-85)};
+      x.afterBuildTicks=s=>{s.ticks=plot.logTicks(s.min,s.max,w-85)};
       x.ticks.autoSkip=false;
     }else{
       x.min=0;x.suggestedMax=hi?hi*1.05:1;
@@ -119,7 +120,7 @@ const frontier=(()=>{
     y.suggestedMin=Math.max(0,bottom-margin);
     y.suggestedMax=top+margin;
     y.ticks.maxTicksLimit=w<500?7:9;
-    y.ticks.callback=v=>score(v);
+    y.ticks.callback=function(v){return chartView.scoreTick(v,this)};
     const canvas=document.createElement('canvas');
     canvas.width=w;canvas.height=h;canvas.setAttribute('aria-hidden','true');
     root.replaceChildren(canvas);
@@ -131,21 +132,27 @@ const frontier=(()=>{
       responsive:false,maintainAspectRatio:false,animation:false,events:[],
       layout:{padding:{top:10,right:14}},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x,y}
     }});
-    const marks=points.map((p,i)=>({p,i,best:i>=other.length,x:chart.scales.x.getPixelForValue(p[metric]),y:chart.scales.y.getPixelForValue(p.index)}));
-    const leaders=marks.slice(other.length);
-    const parts=['<svg role="group" aria-label="All settings by '+(timed?'time':'cost')+' and score">'];
-    const last=leaders.at(-1);
-    parts.push('<path d="M'+last.x+' '+last.y+'H'+chart.chartArea.right+'" stroke="var(--a)" stroke-width="2"/>');
-    for(const a of marks){
-      const shape=a.best?'<rect x="-8" y="-8" width="16" height="16" rx="4" fill="var(--a)" stroke="var(--paper)" stroke-width="1.5"/>'+plot.marker(a.p.effort,true):
-        '<rect x="-3.5" y="-3.5" width="7" height="7" rx="1.5" fill="var(--tertiary)" opacity=".55"/>';
-      parts.push('<g transform="translate('+a.x+' '+a.y+')" class="front-mark" role="button" aria-label="'+
-        escapeHTML(label(a.p)+', '+score(a.p.index)+', '+(timed?time(a.p.minutes)+' minutes':money(a.p.cost))+(a.best?', on frontier':''))+
-        '" tabindex="'+(a===leaders[0]?0:-1)+'" data-idx="'+a.i+'" color="white">'+shape+'<circle r="'+(a.best?9:5)+'" fill="transparent"/></g>');
+    chartView.attach(root,chart,[benchmark,metric,scale],drawPoints);
+    function drawPoints(){
+      const all=points.map((p,i)=>({p,best:i>=other.length,x:chart.scales.x.getPixelForValue(p[metric]),y:chart.scales.y.getPixelForValue(p.index)}));
+      const area=chart.chartArea;
+      const marks=all.filter(a=>chartView.visible(a,area)).map((a,i)=>({...a,i}));
+      const leaders=marks.filter(a=>a.best);
+      const parts=['<svg role="group" aria-label="All settings by '+(timed?'time':'cost')+' and score">'];
+      const last=all.at(-1);
+      if(last.y>=area.top&&last.y<=area.bottom&&last.x<area.right)
+        parts.push('<path d="M'+Math.max(last.x,area.left)+' '+last.y+'H'+area.right+'" stroke="var(--a)" stroke-width="2"/>');
+      for(const a of marks){
+        const shape=a.best?'<rect x="-8" y="-8" width="16" height="16" rx="4" fill="var(--a)" stroke="var(--paper)" stroke-width="1.5"/>'+plot.marker(a.p.effort,true):
+          '<rect x="-3.5" y="-3.5" width="7" height="7" rx="1.5" fill="var(--tertiary)" opacity=".55"/>';
+        parts.push('<g transform="translate('+a.x+' '+a.y+')" class="front-mark" role="button" aria-label="'+
+          escapeHTML(label(a.p)+', '+score(a.p.index)+', '+(timed?time(a.p.minutes)+' minutes':money(a.p.cost))+(a.best?', on frontier':''))+
+          '" tabindex="'+(a===(leaders[0]||marks[0])?0:-1)+'" data-idx="'+a.i+'" color="white">'+shape+'<circle r="'+(a.best?9:5)+'" fill="transparent"/></g>');
+      }
+      parts.push(placeLabels(leaders,marks,chart.chartArea,chart.ctx,font.family),'</svg><div class="tooltip" hidden></div>');
+      root.insertAdjacentHTML('beforeend',parts.join(''));
+      interact(root,marks,w,h);
     }
-    parts.push(placeLabels(leaders,marks,chart.chartArea,chart.ctx,font.family),'</svg><div class="tooltip" hidden></div>');
-    root.insertAdjacentHTML('beforeend',parts.join(''));
-    interact(root,marks,w,h);
   }
   // Favor the ends and the largest jumps. Hide labels that cannot fit cleanly.
   // Every exact setting is still available through the tooltips and list.

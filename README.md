@@ -10,6 +10,7 @@ The top chart uses the full active dataset. Each square represents a model and e
 
 - Switch between **Cost** and **Time** to recompute the frontier. The time view leaves out missing measurements and reports how many it omitted. It is unavailable when no times are listed. A zero-minute point requires the linear axis.
 - **Log** and **Linear** change only the spacing of the overview. The comparisons below still use log cost.
+- On the frontier or the effort curves, point at the part you want to inspect and scroll up to zoom in or down to zoom out. Once zoomed in, hold the left mouse button and drag to pan. Each chart has its own **−**, **+** and **Reset view** controls. With the chart focused, use + or − to zoom, the arrow keys to pan and Home to reset. Zooming leaves the full dataset and comparison calculations unchanged.
 - Hover for details. Click or tap a marker or label and assign its family to a letter, or use the plus button to add it to your comparison. Use **Next point** to reach overlapping markers. Keyboard users can Tab into the chart, navigate using arrow keys and press Enter to select a point.
 - Expand the count below the chart to see every frontier row, including those whose labels do not fit. The comparison tables and effort curves below are independent of this overview.
 
@@ -141,7 +142,7 @@ The browser and script query the Hugging Face dataset viewer in pages of 100 row
 
 ## Publish on GitHub Pages
 
-1. Create a GitHub repository and put the files from this folder at the repository root so `index.html` sits alongside `style.css`, `app.js`, `chart.js`, `frontier.js`, `data.js`, `aa-update.js`, `curvebench.png`, `chart-4.4.1.umd.js` and `chart-LICENSE.md`. Commit to `main`.
+1. Create a GitHub repository and put the files from this folder at the repository root so `index.html` sits alongside `style.css`, `app.js`, `chart-view.js`, `chart.js`, `frontier.js`, `data.js`, `aa-update.js`, `curvebench.png`, `chart-4.4.1.umd.js` and `chart-LICENSE.md`. Commit to `main`.
 2. Open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**.
 3. Choose **main** and **/(root)**, then **Save**.
 4. Once deployment finishes, open **Visit site**. All asset paths are relative, including under a project subdirectory.

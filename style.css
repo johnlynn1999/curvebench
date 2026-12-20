@@ -90,6 +90,18 @@ header{background:var(--paper);border-bottom:1px solid var(--border)}
 .toggle input:checked+span{background:var(--accent)}
 .toggle input:checked+span:before{transform:translateX(13px)}
 #chart,#frontier{position:relative;height:470px;font-variant-numeric:tabular-nums}
+.zoom-tools{display:flex;align-items:center;margin-left:auto;gap:4px;font-size:.8rem}
+.zoom-tools button{font-size:.8rem;padding:4px 9px;height:31px}
+.zoom-tools button:not([data-action=reset]){font-size:1.1rem;width:31px}
+.zoom-tools output{min-width:52px;text-align:center;color:var(--secondary);font-variant-numeric:tabular-nums}
+.zoom-tools [data-action=reset]{margin-inline:3px 8px}
+.curves-head .toggle{margin-left:8px}
+.zoom-tip{color:var(--secondary);font-size:.8rem}
+.interactive-plot{user-select:none;-webkit-user-select:none}
+.interactive-plot.zoomed{cursor:grab;touch-action:none}
+.interactive-plot.panning,.interactive-plot.panning *{cursor:grabbing!important}
+.interactive-plot.panning .tooltip{display:none}
+.interactive-plot:focus-visible{outline-offset:0}
 :is(#chart,#frontier)>canvas,:is(#chart,#frontier)>svg{position:absolute;inset:0;display:block;width:100%;height:100%}
 .front-bar,.front-key,.front-key>span,.scale-choice,.front-actions{display:flex;align-items:center}
 .front-bar{gap:10px;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
@@ -274,6 +286,12 @@ form .hint,form .dialog-foot{grid-column:1/-1;margin:0}
   .front-bar{margin-bottom:8px}
   .front-foot{margin-bottom:0}
   .front-foot .scale-choice{margin-left:auto}
+  .zoom-tools{margin-left:0;gap:2px}
+  .zoom-tools [data-action=reset]{margin:0;padding-inline:6px}
+  .zoom-tools output{min-width:43px}
+  .front-bar .zoom-tools{flex-wrap:wrap}
+  .zoom-tip{display:none}
+  .curves-head .toggle{margin-left:0}
   #comparePanel .controls,#pickers.many{grid-template-columns:100%}
   #referenceRow{justify-content:space-between}
   #comparePanel #swap{top:0;right:0;height:22px}
