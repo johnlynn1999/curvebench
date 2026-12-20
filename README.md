@@ -1,6 +1,6 @@
 # Curvebench
 
-[Open Curvebench](https://johnlynn1999.github.io/curvebench/) · [Firefox shortcut icon](https://johnlynn1999.github.io/curvebench/curvebench.png?v=2)
+[Open Curvebench](https://johnlynn1999.github.io/curvebench/) · [Firefox shortcut icon](https://johnlynn1999.github.io/curvebench/curvebench.png?v=3)
 
 Explore the Pareto frontier across all model and effort settings, then compare two to five families. Curvebench opens on **Artificial Analysis**. Use the benchmark menu by the logo to switch to **AA v5.0 archive**, **Agent Arena Index** or **SWE-bench Pro**. All bundled datasets and the charts work offline. The interface uses the operating system’s font. **System** follows your device’s appearance, including changes while the page is open. **Light** or **Dark** saves an override in this browser.
 
