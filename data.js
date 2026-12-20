@@ -170,6 +170,21 @@ const Curves = (() => {
     }
     return null;
   }
+  // Lower cost (or time) and higher score are better. Sort the best score
+  // first within each x value. Distinct models tied on BOTH axes share a spot.
+  function pareto(points,metric='cost'){
+    const valid=points.filter(p=>Number.isFinite(p[metric])&&p[metric]>=0&&Number.isFinite(p.index));
+    valid.sort((a,b)=>a[metric]-b[metric] || b.index-a.index);
+    const best=[],other=[];
+    let last;
+    for(const p of valid){
+      if(!last || p.index>last.index || (p.index===last.index && p[metric]===last[metric])){
+        best.push(p);
+        last=p;
+      }else other.push(p);
+    }
+    return {best,other,omitted:points.length-valid.length};
+  }
   function returnsByEffort(line) {
     const ordered=[...line].sort((a,b)=>efforts.indexOf(a.effort)-efforts.indexOf(b.effort));
     return ordered.slice(1).map((p,i)=>{
@@ -214,6 +229,6 @@ const Curves = (() => {
     }
     return joinTables(await read('agent'),await read('agent_capability'));
   }
-  return {seed,datasets,efforts,validate,normalize,estimate,costAt,returnsByEffort,joinTables,refresh};
+  return {seed,datasets,efforts,validate,normalize,estimate,costAt,returnsByEffort,pareto,joinTables,refresh};
 })();
 if (typeof module !== 'undefined') module.exports = Curves;

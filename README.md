@@ -2,7 +2,16 @@
 
 [Open Curvebench](https://johnlynn1999.github.io/curvebench/) · [Firefox shortcut icon](https://johnlynn1999.github.io/curvebench/curvebench.png)
 
-Compare two AI model families across their available reasoning efforts. Curvebench opens on **Artificial Analysis**. Use the benchmark menu by the logo to switch to **AA v5.0 archive**, **Agent Arena Index** or **SWE-bench Pro**. All bundled datasets and the chart work offline. The interface uses the operating system’s font. **System** follows your device’s appearance, including changes while the page is open. **Light** or **Dark** saves an override in this browser.
+Explore the Pareto frontier across all model and effort settings, then compare two families. Curvebench opens on **Artificial Analysis**. Use the benchmark menu by the logo to switch to **AA v5.0 archive**, **Agent Arena Index** or **SWE-bench Pro**. All bundled datasets and the charts work offline. The interface uses the operating system’s font. **System** follows your device’s appearance, including changes while the page is open. **Light** or **Dark** saves an override in this browser.
+
+## Explore the Pareto frontier
+
+The top chart uses the full active dataset. Each square represents a model and effort. Blue markers show settings for which no alternative is at least as good on both axes and strictly better on one. Lower cost or time is better. Higher score is better. If two settings have identical scores, only the lower cost or faster one qualifies. Exact ties share the same position. Connecting lines guide the eye between discrete settings.
+
+- Switch between **Cost** and **Time** to recompute the frontier. The time view leaves out missing measurements and reports how many it omitted. It is unavailable when no times are listed. A zero-minute point requires the linear axis.
+- **Log** and **Linear** change only the spacing of the overview. The comparisons below still use log cost.
+- Hover for details. Click or tap a marker or label and use **Set as A** or **Set as B** to compare its family. Use **Next point** to reach overlapping markers. Keyboard users can Tab into the chart, navigate using arrow keys and press Enter to select a point.
+- Expand the count below the chart to see every frontier row, including those whose labels do not fit. The two-model tables and effort curves below are independent of this overview.
 
 ## Run locally
 
@@ -130,7 +139,7 @@ The browser and script query the Hugging Face dataset viewer in pages of 100 row
 
 ## Publish on GitHub Pages
 
-1. Create a GitHub repository and put the files from this folder at the repository root so `index.html` sits alongside `style.css`, `app.js`, `chart.js`, `data.js`, `aa-update.js`, `chart-4.4.1.umd.js` and `chart-LICENSE.md`. Commit to `main`.
+1. Create a GitHub repository and put the files from this folder at the repository root so `index.html` sits alongside `style.css`, `app.js`, `chart.js`, `frontier.js`, `data.js`, `aa-update.js`, `curvebench.png`, `chart-4.4.1.umd.js` and `chart-LICENSE.md`. Commit to `main`.
 2. Open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**.
 3. Choose **main** and **/(root)**, then **Save**.
 4. Once deployment finishes, open **Visit site**. All asset paths are relative, including under a project subdirectory.

@@ -154,5 +154,5 @@ const plot = (() => {
       el.onkeydown=e=>{if(e.key==='Escape')tip.hidden=true};
     });
   }
-  return {draw,symbol};
+  return {draw,symbol,logTicks,marker};
 })();

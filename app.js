@@ -89,7 +89,7 @@ function theme(){
   const resolved=preference==='system'?(systemTheme.matches?'dark':'light'):preference;
   document.documentElement.dataset.theme=resolved;
   for(const b of $('theme').children)b.setAttribute('aria-pressed',String(b.dataset.choice===preference));
-  if(data)redraw();
+  if(data){frontier.render();redraw()}
 }
 theme();
 systemTheme.addEventListener('change',()=>{if(preference==='system')theme()});
@@ -232,6 +232,7 @@ function render(){
   $('models').replaceChildren(...families.map(f=>new Option(f,f)));
   lines=[first,second].map(name=>points.filter(p=>p.model===name).sort((a,b)=>a.cost-b.cost||a.index-b.index));
   others=$('context').checked?points.filter(p=>p.model!==first&&p.model!==second):[];
+  frontier.render();
   redraw();
   const mixed=[...lines.flat(),...others].filter(p=>p.mixed);
   const approximate=[...lines.flat(),...others].some(p=>p.approx);
@@ -566,5 +567,6 @@ $('getURL').onclick=async()=>{
     if(token===loadToken)$('updateError').textContent=error instanceof TypeError?'Could not load a public file here. Check the URL and browser access, or use Load file.':error.message;
   }finally{button.disabled=false;button.textContent='Load'}
 };
+frontier.init();
 switchBenchmark(new URLSearchParams(location.search).get('snapshot')==='aa50'?'aa50':'aa');
 new ResizeObserver(redraw).observe($('chart'));

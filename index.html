@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Curvebench · Effort curves</title>
+  <title>Curvebench · Pareto frontier</title>
   <link rel="icon" type="image/png" sizes="192x192" href="curvebench.png">
   <link rel="apple-touch-icon" href="curvebench.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script>
     const systemTheme=matchMedia('(prefers-color-scheme: dark)');
     let preference='system';
@@ -16,11 +16,12 @@
     }catch{}
     document.documentElement.dataset.theme=preference==='system'?(systemTheme.matches?'dark':'light'):preference;
   </script>
-  <script defer src="data.js"></script>
+  <script defer src="data.js?v=2"></script>
   <script defer src="aa-update.js"></script>
   <script defer src="chart-4.4.1.umd.js"></script>
-  <script defer src="chart.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="chart.js?v=2"></script>
+  <script defer src="frontier.js?v=2"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <header><div class="wrap bar">
@@ -49,7 +50,7 @@
   <main class="wrap">
     <div class="intro">
       <div>
-        <h1>Effort curves</h1>
+        <h1>Pareto frontier</h1>
         <div class="meta"><i data-icon="calendar"></i><span id="date"></span><span class="dot"></span><a id="source" target="_blank" rel="noopener"><span id="sourceName"></span><i data-icon="external"></i></a></div>
       </div>
       <div class="intro-actions">
@@ -63,25 +64,42 @@
       <button id="undoFetch" hidden>Undo</button>
       <button class="icon" id="dismissFetch" aria-label="Dismiss update status"><i data-icon="close"></i></button>
     </div>
-    <section class="card hero" aria-label="Model comparison chart">
-      <div class="controls">
-        <label class="picker a"><span><span class="sample"></span>Model A</span><select id="a" aria-label="Model A"></select><i data-icon="down"></i></label>
-        <button id="swap" class="icon" title="Swap models" aria-label="Swap models"><i data-icon="swap"></i></button>
-        <label class="picker b"><span><span class="sample"></span>Model B</span><select id="b" aria-label="Model B"></select><i data-icon="down"></i></label>
-        <label class="toggle"><input id="context" type="checkbox" role="switch"><span></span>Show other models</label>
+    <section class="card overview" aria-label="All models Pareto frontier">
+      <div class="front-bar">
+        <div class="front-key">
+          <span><i class="front-sample"></i><span id="bestLabel">Best score for cost</span></span>
+          <span><i class="rest-sample"></i>Other settings</span>
+          <button class="icon help" id="frontHelp" aria-label="How the Pareto frontier works" title="How the Pareto frontier works"><i data-icon="info"></i></button>
+        </div>
+        <div class="segmented" role="group" aria-label="Frontier metric">
+          <button data-metric="cost" aria-pressed="true">Cost</button><button data-metric="minutes" aria-pressed="false">Time</button>
+        </div>
       </div>
-      <div id="chart" role="group" aria-label="Model scores by log cost"></div>
-      <div id="legend" aria-label="Effort markers"></div>
-      <div id="note" hidden></div>
+      <div id="frontier" role="group" aria-label="All model and effort settings"></div>
+      <div class="front-bar front-foot">
+        <button id="listFront" aria-expanded="false" aria-controls="frontRows"><span id="frontCount"></span><i data-icon="down"></i></button>
+        <div class="scale-choice">Scale
+          <div class="segmented" role="group" aria-label="Frontier scale">
+            <button data-scale="log" aria-pressed="true">Log</button><button data-scale="linear" aria-pressed="false">Linear</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="coverage" hidden></p>
+      <div class="inner scroll" id="frontRows" hidden></div>
     </section>
-    <section class="card" aria-labelledby="compareTitle">
-      <div class="section-title analysis-head"><h2 id="compareTitle">Comparison</h2>
+    <section class="card" aria-labelledby="compareTitle" id="comparePanel">
+      <div class="section-title analysis-head"><h2 id="compareTitle">Compare two models</h2>
         <button class="icon help" id="explain" aria-label="How the comparison works" title="How the comparison works"><i data-icon="info"></i></button>
         <div class="modes segmented" role="group" aria-label="Comparison method">
           <button data-mode="cost" aria-pressed="true">Same cost</button>
           <button data-mode="score" aria-pressed="false">Same score</button>
           <button data-mode="returns" aria-pressed="false">Marginal returns</button>
         </div>
+      </div>
+      <div class="controls">
+        <label class="picker a"><span><span class="sample"></span>Model A</span><select id="a" aria-label="Model A"></select><i data-icon="down"></i></label>
+        <button id="swap" class="icon" title="Swap models" aria-label="Swap models"><i data-icon="swap"></i></button>
+        <label class="picker b"><span><span class="sample"></span>Model B</span><select id="b" aria-label="Model B"></select><i data-icon="down"></i></label>
       </div>
       <div class="inner" id="target" hidden>
         <label for="slider">Target score <strong id="targetValue"></strong></label>
@@ -90,6 +108,14 @@
       </div>
       <p id="method"></p>
       <div id="comparison"></div>
+      <div id="note" hidden></div>
+    </section>
+    <section class="card" aria-labelledby="curvesTitle">
+      <div class="section-title curves-head"><h2 id="curvesTitle">Effort curves</h2>
+        <label class="toggle"><input id="context" type="checkbox" role="switch"><span></span>Show other models</label>
+      </div>
+      <div id="chart" role="group" aria-label="Model scores by log cost"></div>
+      <div id="legend" aria-label="Effort markers"></div>
     </section>
     <section class="card" aria-labelledby="pointsTitle">
       <div class="section-title"><h2 id="pointsTitle">Model data</h2></div>
