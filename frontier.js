@@ -8,13 +8,19 @@ const frontier=(()=>{
   function label(p){
     return p.model+(p.effort==='Default'?'':' ('+p.effort+')')+flagged(p);
   }
-  function choices(){
-    return '<button data-pick="a">Set as A</button><button data-pick="b">Set as B</button>';
+  function choices(p){
+    const buttons=selected.map((_,i)=>{
+      const slot=plot.slot(i),letter=slot.toUpperCase();
+      return '<button class="'+slot+'" data-pick="'+slot+'" title="Set as '+letter+'" aria-label="Set as '+letter+'">'+(selected.length<=2?'Set as ':'')+letter+'</button>';
+    });
+    if(selected.length<limit&&!selected.includes(p.model))
+      buttons.push('<button data-pick="'+plot.slot(selected.length)+'" title="Add to comparison" aria-label="Add to comparison">+ '+plot.slot(selected.length).toUpperCase()+'</button>');
+    return buttons.join('');
   }
   function choose(id,p){
     pickModel(id,p.model);
     $('comparePanel').scrollIntoView({block:'start'});
-    $(id).focus({preventScroll:true});
+    $(id)?.focus({preventScroll:true});
   }
   function init(){
     $('frontHelp').onclick=()=>message('How the Pareto frontier works',
@@ -68,7 +74,7 @@ const frontier=(()=>{
     $('coverage').textContent=notes.join(' ');
     $('coverage').hidden=!notes.length;
     $('frontRows').innerHTML=best.length?table(['Model','Effort',benchmark==='swe'?'Solved':'Index','$/task','Min/task','Compare'],
-      best.map((p,i)=>'<tr data-row="'+i+'"><td>'+escapeHTML(p.model)+'</td><td>'+swatch(p)+'</td><td>'+score(p.index)+'</td><td>'+money(p.cost)+'</td><td>'+time(p.minutes)+'</td><td><div class="front-actions">'+choices()+'</div></td></tr>').join('')):'';
+      best.map((p,i)=>'<tr data-row="'+i+'"><td>'+escapeHTML(p.model)+'</td><td>'+swatch(p)+'</td><td>'+score(p.index)+'</td><td>'+money(p.cost)+'</td><td>'+time(p.minutes)+'</td><td><div class="front-actions">'+choices(p)+'</div></td></tr>').join('')):'';
     draw();
   }
   function draw(){
@@ -210,7 +216,7 @@ const frontier=(()=>{
       const details=[[benchmark==='swe'?'Solved':'Index',score(p.index)],['Cost / task',money(p.cost)],[benchmark==='aa'?'Est. time / task':'Time / task',p.minutes==null?'Not listed':time(p.minutes)+' min']];
       tip.innerHTML='<strong>'+escapeHTML(label(p))+'</strong>'+details.map(d=>'<div>'+d[0]+'<strong>'+d[1]+'</strong></div>').join('')+
         (a.best?'<small class="best-text">On the frontier</small>':'')+(p.mixed?'<small>* From a different snapshot</small>':'')+(p.approx?'<small>† Includes an estimated value</small>':'')+
-        pager+(lock?'<div class="front-actions">'+choices()+'<button aria-label="Close details" class="icon">'+icon('close')+'</button></div>':'<small class="tip-hint">Click to compare</small>');
+        pager+(lock?'<div class="front-actions">'+choices(p)+'<button aria-label="Close details" class="icon">'+icon('close')+'</button></div>':'<small class="tip-hint">Click to compare</small>');
       tip.classList.toggle('pinned',lock);tip.hidden=false;
       const tw=tip.offsetWidth,th=tip.offsetHeight;
       const stack=w<tw*2+30;

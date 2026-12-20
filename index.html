@@ -6,7 +6,7 @@
   <title>Curvebench · Pareto frontier</title>
   <link rel="icon" type="image/png" sizes="192x192" href="curvebench.png">
   <link rel="apple-touch-icon" href="curvebench.png">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script>
     const systemTheme=matchMedia('(prefers-color-scheme: dark)');
     let preference='system';
@@ -19,9 +19,9 @@
   <script defer src="data.js?v=2"></script>
   <script defer src="aa-update.js"></script>
   <script defer src="chart-4.4.1.umd.js"></script>
-  <script defer src="chart.js?v=2"></script>
-  <script defer src="frontier.js?v=2"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="chart.js?v=3"></script>
+  <script defer src="frontier.js?v=3"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <header><div class="wrap bar">
@@ -88,7 +88,7 @@
       <div class="inner scroll" id="frontRows" hidden></div>
     </section>
     <section class="card" aria-labelledby="compareTitle" id="comparePanel">
-      <div class="section-title analysis-head"><h2 id="compareTitle">Compare two models</h2>
+      <div class="section-title analysis-head"><h2 id="compareTitle">Compare models</h2><span id="selectionCount" aria-live="polite" title="Selected models / maximum"></span>
         <button class="icon help" id="explain" aria-label="How the comparison works" title="How the comparison works"><i data-icon="info"></i></button>
         <div class="modes segmented" role="group" aria-label="Comparison method">
           <button data-mode="cost" aria-pressed="true">Same cost</button>
@@ -96,10 +96,10 @@
           <button data-mode="returns" aria-pressed="false">Marginal returns</button>
         </div>
       </div>
-      <div class="controls">
-        <label class="picker a"><span><span class="sample"></span>Model A</span><select id="a" aria-label="Model A"></select><i data-icon="down"></i></label>
-        <button id="swap" class="icon" title="Swap models" aria-label="Swap models"><i data-icon="swap"></i></button>
-        <label class="picker b"><span><span class="sample"></span>Model B</span><select id="b" aria-label="Model B"></select><i data-icon="down"></i></label>
+      <div id="pickers" class="controls"></div>
+      <div id="referenceRow" hidden>
+        <label for="reference">Reference model</label>
+        <select id="reference"></select>
       </div>
       <div class="inner" id="target" hidden>
         <label for="slider">Target score <strong id="targetValue"></strong></label>
@@ -114,6 +114,7 @@
       <div class="section-title curves-head"><h2 id="curvesTitle">Effort curves</h2>
         <label class="toggle"><input id="context" type="checkbox" role="switch"><span></span>Show other models</label>
       </div>
+      <div id="modelLegend" aria-label="Selected models"></div>
       <div id="chart" role="group" aria-label="Model scores by log cost"></div>
       <div id="legend" aria-label="Effort markers"></div>
     </section>

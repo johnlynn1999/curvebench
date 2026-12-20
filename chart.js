@@ -2,6 +2,9 @@
 // each custom marker focusable and uses the same geometry as the effort legend.
 const plot = (() => {
   let chart;
+  const dashes=[[],[6,4],[1,4],[9,4,1,4],[13,5]];
+  const slot=i=>'abcde'[i];
+  const sample=i=>'<svg width="32" height="12" class="line-key" aria-hidden="true"><path d="M1 6H31" stroke="var(--line)" stroke-width="2" stroke-linecap="round" stroke-dasharray="'+(dashes[i].join(' ')||'none')+'"/><circle cx="16" cy="6" r="3.3" fill="var(--line)"/></svg>';
   function polygon(n,rotation,star=false){
     return Array.from({length:n},(_,i)=>{
       const angle=rotation+i*2*Math.PI/n;
@@ -47,7 +50,8 @@ const plot = (() => {
   function draw(container,lines,others,source){
     if(chart){chart.destroy();chart=null}
     const width=container.clientWidth,height=container.clientHeight;
-    const pts=[...lines[0],...lines[1],...others];
+    const pts=[...lines.flat(),...others];
+    const colors=new Map(lines.flatMap((line,i)=>line.map(p=>[p,slot(i)])));
     if(!pts.length || width<110){
       container.innerHTML='<div class="empty">Add a point or import a dataset to start comparing.</div>';
       return;
@@ -85,7 +89,7 @@ const plot = (() => {
       type:'line',
       data:{datasets:lines.map((line,i)=>({
         data:line.map(p=>({x:p.cost,y:p.index})),
-        borderColor:token(i?'b':'a'),borderWidth:2,borderDash:i?[6,4]:[],
+        borderColor:token(slot(i)),borderWidth:2,borderDash:dashes[i],
         borderCapStyle:'round',borderJoinStyle:'round',tension:0,fill:false,pointRadius:0
       }))},
       options:{
@@ -106,10 +110,10 @@ const plot = (() => {
     const used=[];
     const points=[];
     selected.forEach(({p,x,y},i)=>{
-      const c=i<lines[0].length?'a':'b',size=11;
+      const c=colors.get(p),size=11;
       const label=(p.effort==='Non-reasoning'?'No reasoning':p.effort)+(p.mixed?'*':'')+(p.approx?'†':'');
       const half=label.length*size*.31+4;
-      const candidates=[[0,-18],[0,19],[half+11,0],[-half-11,0],[half,-22],[-half,23],[-half,-22],[half,23],[0,-43],[0,44]];
+      const candidates=[[0,-18],[0,19],[half+11,0],[-half-11,0],[half,-22],[-half,23],[-half,-22],[half,23],[0,-39],[0,40],[-half*2,-18],[half*2,18],[half*2,-18],[-half*2,18]];
       let best=Infinity,tx,ty;
       candidates.forEach(([dx,dy],order)=>{
         const cx=Math.max(L+half-2,Math.min(width-half-2,x+dx)),cy=y+dy;
@@ -127,6 +131,9 @@ const plot = (() => {
         }
         if(penalty<best){best=penalty;tx=cx;ty=cy}
       });
+      if(lines.length>2 && Math.hypot(tx-x,ty-y)>34){
+        parts.push('<path d="M'+x+' '+y+' L'+tx+' '+ty+'" stroke="var(--'+c+')" opacity=".55" pointer-events="none"/>');
+      }
       used.push({x:tx,y:ty,half});
       parts.push('<text x="'+tx+'" y="'+(ty+4)+'" fill="var(--secondary)" text-anchor="middle" font-size="'+size+'" font-weight="600" stroke="var(--paper)" stroke-width="3" paint-order="stroke" pointer-events="none">'+label+'</text>');
       const distance=Math.min(...selected.filter(a=>a.p!==p).map(a=>Math.hypot(a.x-x,a.y-y)));
@@ -154,5 +161,5 @@ const plot = (() => {
       el.onkeydown=e=>{if(e.key==='Escape')tip.hidden=true};
     });
   }
-  return {draw,symbol,logTicks,marker};
+  return {draw,symbol,logTicks,marker,sample,slot};
 })();

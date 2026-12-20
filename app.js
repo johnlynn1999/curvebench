@@ -35,12 +35,13 @@ const sources={
   arena:{name:'Agent Arena Index',url:'https://arena.ai/leaderboard/agent',meta:'60-day median cost',axis:'Agent Arena Index',cost:'Median cost per task',hint:'Refresh uses the <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset" target="_blank" rel="noopener">Arena dataset on Hugging Face</a>. It lists scores and costs, but no times.'},
   swe:{name:'SWE-bench Pro',url:'https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence#compare-models-on-cost-per-task',meta:'478-task subset',axis:'Tasks solved (%)',cost:'Cost per attempt',hint:'Anthropic’s 478-task subset. Enter percentages, e.g. 87.6. Use cost per attempted task. A dagger (†) marks derived estimates.'}
 };
-let benchmark='aa',mode='cost',key,data,first,second,families=[],lines=[],others=[];
+let benchmark='aa',mode='cost',key,data,selected=[],families=[],lines=[],others=[],reference=0;
+const limit=5;
 const cache={},selections={};
 const sol='GPT-6.1 Sol';
 function defaults(){
-  first=benchmark==='aa50'?sol:'Claude Sonnet 5.5';
-  second=benchmark==='aa50'?'GPT-6.2 Sol':'Claude Opus 5.5';
+  selected=benchmark==='aa50'?[sol,'GPT-6.2 Sol']:['Claude Sonnet 5.5','Claude Opus 5.5'];
+  reference=0;
 }
 let editing,toastTimer,previousAA,fetching=false;
 function status(text){
@@ -57,7 +58,7 @@ function warn(){
 function switchBenchmark(id,chosen) {
   if(data){
     cache[benchmark]=data;
-    selections[benchmark]=[first,second];
+    selections[benchmark]={names:selected.slice(),reference};
   }
   benchmark=id;
   $('benchmark').value=id;
@@ -68,8 +69,8 @@ function switchBenchmark(id,chosen) {
     if(saved)data=Curves.normalize(JSON.parse(saved),id);
   }catch{warn()}
   defaults();
-  if(selections[id])[first,second]=selections[id];
-  if(chosen)[first,second]=chosen;
+  if(selections[id]){selected=selections[id].names.slice();reference=selections[id].reference}
+  if(chosen){selected=chosen;reference=0}
   const config=sources[id];
   $('source').href=config.url;
   $('sourceName').textContent=config.meta;
@@ -124,7 +125,9 @@ const help={
   score:'At each observed score, find the cheapest point where the other line reaches that score. We interpolate log cost and convert it back to USD. Savings are measured against the other model’s estimated cost. A negative value means the listed model costs more.',
   returns:'Move up one available effort setting at a time. Divide the change in score by the additional dollars per task. If cost stays flat or falls, the table says so instead of calculating a rate. A negative score change means performance fell.'
 };
-$('explain').onclick=()=>message('How to read the comparison',help[mode]+'\n\nComparisons stay within each benchmark. Interpolated values are estimates between settings. They do not represent selectable efforts.','Got it');
+$('explain').onclick=()=>message('How to read the comparison',
+  (selected.length>2 && mode!=='returns'?'The reference model supplies the effort levels and observed values for each row. The other columns show estimates and the reference model’s advantage over each alternative. Change the reference to reverse the comparison.\n\n':'')+
+  help[mode]+'\n\nComparisons stay within each benchmark. Interpolated values are estimates between settings. They do not represent selectable efforts.','Got it');
 function swatch(p){
   return '<span class="effort">'+plot.symbol(p.effort)+p.effort+(p.mixed?'<span class="flag" title="Different snapshot">*</span>':'')+(p.approx?'<span class="flag" title="Derived estimate">†</span>':'')+'</span>';
 }
@@ -137,8 +140,8 @@ function badge(value,suffix='',digits=1){
   return '<span class="delta '+(rounded>0?'pos':rounded<0?'neg':'')+'">'+(rounded>0?'+':'')+rounded.toFixed(digits)+suffix+'</span>';
 }
 function comparison(line,i){
-  const c=i?'b':'a',other=lines[1-i],sameScore=mode==='score';
-  const title='<article class="inner '+c+'"><h3><span class="sample"></span>'+escapeHTML(line[0].model)+'</h3><div class="scroll">';
+  const c=plot.slot(i),other=lines[1-i],sameScore=mode==='score';
+  const title='<article class="inner '+c+'"><h3>'+plot.sample(i)+escapeHTML(line[0].model)+'</h3><div class="scroll">';
   const end='</div></article>';
   if(mode==='returns'){
     const rows=Curves.returnsByEffort(line).map(({prev,p,gain,cost,rate})=>{
@@ -160,22 +163,55 @@ function comparison(line,i){
   const label='<span title="'+escapeHTML(other[0].model)+' estimate">Other '+(sameScore?'$/task':'score')+'</span>';
   return title+table(['Effort',...(sameScore?[metric,'$/task']:['$/task',metric]),label,sameScore?'Savings':'Δ points'],rows)+end;
 }
+function multiTable(){
+  const byScore=mode==='score';
+  const peers=lines.map((_,i)=>i).filter(i=>i!==reference);
+  const metric=benchmark==='swe'?'Solved':'Index';
+  const heading=i=>'<span class="column-model '+plot.slot(i)+'">'+plot.slot(i).toUpperCase()+' · '+escapeHTML(selected[i])+'</span>';
+  const headers=['Effort',byScore?metric:'$/task',heading(reference),...peers.map(heading)];
+  const rows=lines[reference].map(p=>{
+    const cells=peers.map(i=>{
+      const estimate=byScore?Curves.costAt(lines[i],p.index):Curves.estimate(lines[i],p.cost);
+      if(estimate==null)return '<td><span class="muted">Out of range</span></td>';
+      const diff=byScore?(1-p.cost/estimate)*100:p.index-estimate;
+      return '<td><span class="pair-value">'+(byScore?money(estimate):score(estimate))+badge(diff,byScore?'%':'')+'</span></td>';
+    }).join('');
+    return '<tr class="'+plot.slot(reference)+'"><td>'+swatch(p)+'</td><td>'+(byScore?score(p.index):money(p.cost))+'</td><td><strong>'+(byScore?money(p.cost):score(p.index))+'</strong></td>'+cells+'</tr>';
+  }).join('');
+  return '<div class="inner scroll matrix" tabindex="0" role="region" aria-label="All model estimates">'+table(headers,rows)+'</div>';
+}
 function targetSummary(){
   const value=+$('slider').value;
   $('targetValue').textContent=score(value);
-  const [a,b]=lines.map(line=>Curves.costAt(line,value));
-  const cost=(n,c,name)=>'<span class="'+c+'"><span class="sample"></span>'+escapeHTML(name)+' <b>'+money(n)+'</b></span>';
-  const saving=Math.round((1-Math.min(a,b)/Math.max(a,b))*1000)/10;
-  $('targetResult').innerHTML=cost(a,'a',first)+cost(b,'b',second)+'<strong>'+(saving?escapeHTML(a<b?first:second)+' costs '+saving+'% less':'Same estimated cost')+'</strong>';
+  const costs=lines.map(line=>Curves.costAt(line,value));
+  const valid=costs.filter(n=>n!=null);
+  const least=Math.min(...valid),most=Math.max(...valid);
+  const winner=escapeHTML(selected[costs.indexOf(least)]);
+  const costLabel=n=>valid.some(x=>x!==n&&money(x)===money(n))?
+    '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6}):money(n);
+  const saving=Math.round((1-least/most)*1000)/10;
+  const summary=costs.length===2?(saving?winner+' costs '+saving+'% less':'Same estimated cost'):
+    valid.length<2?'Only one model reaches this score':costs.filter(n=>n===least).length>1?'Tie for lowest cost':winner+' has the lowest cost at this score';
+  $('targetResult').innerHTML=costs.map((n,i)=>'<span class="'+plot.slot(i)+'">'+plot.sample(i)+escapeHTML(selected[i])+' <b>'+(n==null?'Out of range':costLabel(n))+'</b></span>').join('')+'<strong>'+summary+'</strong>';
 }
 $('slider').oninput=targetSummary;
 function analysis(){
-  const available=lines.filter(line=>line.length);
+  const multi=lines.length>2 && mode!=='returns';
+  $('referenceRow').hidden=!multi;
+  $('reference').replaceChildren(...selected.map((name,i)=>new Option(plot.slot(i).toUpperCase()+' · '+name,i)));
+  $('reference').value=reference;
   $('target').hidden=true;
   $('method').textContent={cost:'Positive differences favor the listed model at the same cost.',score:'Savings compare the listed cost with the other model’s estimated cost at the same score.',returns:'Each row shows the change from the previous available effort level.'}[mode];
-  if(mode==='score' && second){
+  if(multi)$('method').textContent=mode==='cost'?
+    'At each reference cost, compare estimated scores. Positive differences favor '+selected[reference]+'.':
+    'At each reference score, compare estimated costs. Positive savings mean '+selected[reference]+' costs less.';
+  if(mode==='score' && lines.length>=2){
     const bounds=lines.map(line=>line.map(p=>p.index));
-    const min=Math.max(...bounds.map(xs=>Math.min(...xs))),max=Math.min(...bounds.map(xs=>Math.max(...xs)));
+    let min=Math.max(...bounds.map(xs=>Math.min(...xs))),max=Math.min(...bounds.map(xs=>Math.max(...xs)));
+    if(multi&&max<min){
+      min=Math.min(...bounds[reference]);max=Math.max(...bounds[reference]);
+      $('method').textContent+=' No shared range across all models. The slider follows the reference model.';
+    }
     if(max>=min){
       const slider=$('slider');
       slider.min=min;slider.max=max;slider.step='any';slider.disabled=min===max;
@@ -184,8 +220,10 @@ function analysis(){
       targetSummary();
     }else $('method').textContent='The score ranges do not overlap. No equal-score costs can be estimated.';
   }
-  $('comparison').innerHTML=second || (mode==='returns'&&first)?available.map(comparison).join(''):'<p class="hint">Add a second model to compare scores.</p>';
+  const showResults=lines.length>=2 || (mode==='returns'&&lines.length);
+  $('comparison').innerHTML=multi?multiTable():showResults?lines.map(comparison).join(''):'<p class="hint">Add a second model to compare scores.</p>';
 }
+$('reference').onchange=e=>{reference=Number(e.target.value);analysis()};
 document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
   mode=button.dataset.mode;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
@@ -194,7 +232,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
 function pointTable(list,all=false) {
   if(!list.length) return '<div class="empty">'+(all?'No matching points.':'No points yet.')+'</div>';
   return table(['Model','Effort',benchmark==='swe'?'Solved':'Index','$/task',benchmark==='aa'?'Est. min/task':'Min/task','Actions'],list.map(p=>{
-    const c=p.model===first?'a':p.model===second?'b':'';
+    const c=plot.slot(selected.indexOf(p.model))||'';
     const name=escapeHTML(p.model),id=data.points.indexOf(p);
     const action=(act,label)=>'<button data-'+act+'="'+id+'" class="icon '+act+'" title="'+label+'" aria-label="'+label+' '+name+' '+p.effort+'">'+icon(act)+'</button>';
     return '<tr class="'+c+'"><td><span class="'+(c?'family':'')+'">'+name+'</span></td><td>'+swatch(p)+'</td><td>'+score(p.index)+'</td><td>'+money(p.cost)+'</td><td>'+time(p.minutes)+'</td><td><div class="actions">'+action('edit','Edit')+action('remove','Remove')+'</div></td></tr>';
@@ -209,15 +247,25 @@ function showAll(){
 }
 function redraw(){
   plot.draw($('chart'),lines,others,sources[benchmark]);
+  $('modelLegend').innerHTML=selected.map((name,i)=>'<span class="'+plot.slot(i)+'">'+plot.sample(i)+escapeHTML(name)+'</span>').join('');
   const active=new Set(lines.flat().map(p=>p.effort));
   $('legend').innerHTML=Curves.efforts.filter(e=>active.has(e)).map(e=>'<span>'+plot.symbol(e)+e+'</span>').join('');
 }
-function render(){
-  const points=data.points;
-  families=[...new Set(points.map(p=>p.model))].sort((a,b)=>a.localeCompare(b));
-  if(!families.includes(first)) first=families.find(x=>x!==second) || families[0];
-  if(!families.includes(second)||second===first) second=families.find(x=>x!==first);
-  for(const [id,value] of [['a',first],['b',second]]){
+function renderPickers(){
+  const active=selected.length;
+  $('selectionCount').textContent=active+' / '+limit;
+  const multi=active>2;
+  const canAdd=active<Math.min(limit,families.length);
+  const container=$('pickers');
+  container.classList.toggle('many',multi);
+  container.innerHTML=Array.from({length:Math.max(active,2)},(_,i)=>{
+    const id=plot.slot(i),title='Model '+id.toUpperCase();
+    const remove=multi?'<button type="button" class="icon remove" data-remove-slot="'+i+'" title="Remove from comparison" aria-label="Remove '+title+' from comparison">'+icon('close')+'</button>':'';
+    const swap=i===1&&!multi?'<button id="swap" class="icon" title="Swap models" aria-label="Swap models">'+icon('swap')+'</button>':'';
+    return swap+'<div class="picker '+id+'"><span><label for="'+id+'">'+plot.sample(i)+title+'</label>'+remove+'</span><select id="'+id+'" aria-label="'+title+'"></select><i>'+icon('down')+'</i></div>';
+  }).join('')+(canAdd?'<button id="addModel" aria-label="Add model" title="Compare up to five models">'+icon('plus')+'Add model</button>':'');
+  for(let i=0;i<Math.max(active,2);i++){
+    const id=plot.slot(i),value=selected[i];
     const select=$(id);
     const showArchive=benchmark==='aa'&&!families.includes(sol)&&families.length>0;
     const options=showArchive?[...families,sol].sort((a,b)=>a.localeCompare(b)):families;
@@ -225,13 +273,50 @@ function render(){
     if(!value)select.add(new Option('Add a model',''));
     select.disabled=!value;
     select.value=value || '';
+    select.title=value||'';
+    select.onchange=e=>{pickModel(id,e.target.value);$(id)?.focus({preventScroll:true})};
   }
-  $('swap').disabled=!second;
+  if($('swap')){
+    $('swap').disabled=active<2;
+    $('swap').onclick=()=>pickModel('a',selected[1]);
+  }
+  if(canAdd)$('addModel').onclick=()=>{
+    const remaining=families.filter(name=>!selected.includes(name));
+    // Prefer families that can be compared at the reference model's actual settings.
+    const rank=new Map(remaining.map(name=>{
+      const line=data.points.filter(p=>p.model===name).sort((a,b)=>a.cost-b.cost);
+      const ref=lines[reference];
+      const byCost=ref.filter(p=>Curves.estimate(line,p.cost)!=null).length;
+      const byScore=ref.filter(p=>Curves.costAt(line,p.index)!=null).length;
+      const overlap=mode==='score'?byScore*10+byCost:byCost*10+byScore;
+      return [name,(mode==='returns'?line.length*100+overlap:overlap*10+line.length)];
+    }));
+    const next=remaining.sort((a,b)=>rank.get(b)-rank.get(a))[0];
+    pickModel(plot.slot(active),next);
+    $(plot.slot(active)).focus({preventScroll:true});
+  };
+  for(const button of container.querySelectorAll('[data-remove-slot]'))button.onclick=()=>{
+    const i=+button.dataset.removeSlot;
+    const ref=selected[reference];
+    selected.splice(i,1);
+    reference=Math.max(0,selected.indexOf(ref));
+    render();
+    $(plot.slot(Math.min(i,selected.length-1))).focus({preventScroll:true});
+  };
+}
+function render(){
+  const points=data.points;
+  families=[...new Set(points.map(p=>p.model))].sort((a,b)=>a.localeCompare(b));
+  const ref=selected[reference];
+  selected=[...new Set(selected.filter(name=>families.includes(name)))].slice(0,limit);
+  while(selected.length<Math.min(families.length,2))selected.push(families.find(name=>!selected.includes(name)));
+  reference=Math.max(0,selected.indexOf(ref));
+  renderPickers();
   $('date').textContent=(data.date?niceDate(data.date)+' snapshot':data.source==='Built-in'?'Anthropic · 2026':'Imported data')+(data.edited?' · Edited':'');
   if(benchmark==='aa')$('sourceName').textContent='Intelligence Index'+(data.version?' v'+data.version:'');
   $('models').replaceChildren(...families.map(f=>new Option(f,f)));
-  lines=[first,second].map(name=>points.filter(p=>p.model===name).sort((a,b)=>a.cost-b.cost||a.index-b.index));
-  others=$('context').checked?points.filter(p=>p.model!==first&&p.model!==second):[];
+  lines=selected.map(name=>points.filter(p=>p.model===name).sort((a,b)=>a.cost-b.cost||a.index-b.index));
+  others=$('context').checked?points.filter(p=>!selected.includes(p.model)):[];
   frontier.render();
   redraw();
   const mixed=[...lines.flat(),...others].filter(p=>p.mixed);
@@ -251,28 +336,28 @@ function render(){
   if(benchmark==='aa50')$('attribution').innerHTML='<a href="https://artificialanalysis.ai/">Artificial Analysis</a> · <a href="'+source.url+'">Best Value Model archive</a>';
   if(manager.open) showAll();
 }
-function swap(){[first,second]=[second,first];render()}
 function pickModel(id,value){
+  const i='abcde'.indexOf(id);
+  if(i<0||i>selected.length||!value)return;
   if(benchmark==='aa'&&value===sol&&!families.includes(sol)){
     if(fetching){render();status('Finish the update before switching snapshots.');return}
-    const other=id==='a'?second:first;
-    switchBenchmark('aa50',id==='a'?[sol,other]:[other,sol]);
+    const next=selected.slice();
+    next[i]=sol;
+    switchBenchmark('aa50',next);
     if(!families.includes(sol))status('GPT-6.1 Sol was removed locally. Reset the archive to restore it.');
-    else if(!families.includes(other)){
-      const peer=families.includes('GPT-6.2 Sol')?'GPT-6.2 Sol':families.find(x=>x!==sol);
-      if(id==='a')second=peer;else first=peer;
-      render();
-      status('The other model is unavailable in v5.0. Showing '+(peer||sol)+'.');
-    }else status('Both models now use the December 17 v5.0 archive.');
+    else if(next.some(n=>!families.includes(n)))status('Switched to v5.0. Only models available in that archive can be compared.');
+    else status('All selected models now use the December 17 v5.0 archive.');
     return;
   }
-  if(value===(id==='a'?second:first))return swap();
-  if(id==='a')first=value;else second=value;
+  if(!families.includes(value))return;
+  const from=selected.indexOf(value);
+  if(from!==-1){
+    if(i===selected.length)return;
+    selected[from]=selected[i];
+  }
+  selected[i]=value;
   render();
 }
-$('a').onchange=e=>pickModel('a',e.target.value);
-$('b').onchange=e=>pickModel('b',e.target.value);
-$('swap').onclick=swap;
 $('context').onchange=render;
 $('manage').onclick=()=>{
   $('search').value='';
@@ -326,10 +411,12 @@ form.onsubmit=e=>{
   points.push(p);
   const snapshot=Curves.normalize({...data,edited:true,points});
   const name=snapshot.points.find(r=>r.model.toLowerCase()===p.model.replace(/\s+/g,' ').toLowerCase()).model;
-  if(!manager.open && name!==first && name!==second){
-    if(editing!=null && data.points[editing].model===first)first=name;
-    else if(first)second=name;
-    else first=name;
+  if(!manager.open && !selected.includes(name)){
+    const old=editing!=null?selected.indexOf(data.points[editing].model):-1;
+    if(old>=0)selected[old]=name;
+    else if(selected.length<2)selected.push(name);
+    else if(selected.length===2)selected[1]=name;
+    else if(selected.length<limit)selected.push(name);
   }
   $('editor').close();
   commit(snapshot,editing==null?'Point saved':'Point updated');
@@ -396,7 +483,7 @@ function reportFetch(text){
 }
 $('undoFetch').onclick=()=>{
   if(benchmark!=='aa'||!previousAA)return;
-  [first,second]=previousAA.models;
+  selected=previousAA.models.slice();reference=previousAA.reference;
   commit(previousAA.data,'Previous Artificial Analysis data restored');
 };
 $('dismissFetch').onclick=()=>{
@@ -426,7 +513,7 @@ async function updateAA(){
       return;
     }
     const apply=()=>{
-      const backup={data:original,models:[first,second]};
+      const backup={data:original,models:selected.slice(),reference};
       commit(snapshot);
       previousAA=backup;
       const times=snapshot.points.filter(p=>p.minutes!=null&&!p.mixed).length;
@@ -500,7 +587,7 @@ document.querySelectorAll('[data-update]').forEach(button=>button.onclick=()=>{
   $('aaVersion').value=data.version||'';
   $('urlGroup').hidden=true;
   $('fromURL').setAttribute('aria-expanded','false');
-  $('template').disabled=!first;
+  $('template').disabled=!selected.length;
   fromEditor=false;
   updateText.value='';
   changePreview();
