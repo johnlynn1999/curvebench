@@ -97,9 +97,12 @@ header{background:var(--paper);border-bottom:1px solid var(--border)}
 .zoom-tools output{min-width:52px;text-align:center;color:var(--secondary);font-variant-numeric:tabular-nums}
 .zoom-tools [data-action=reset]{margin-inline:3px 8px}
 .curves-head .toggle{margin-left:8px}
-.zoom-tip{color:var(--secondary);font-size:.8rem}
-.interactive-plot{user-select:none;-webkit-user-select:none}
-.interactive-plot.zoomed{cursor:grab;touch-action:none}
+.zoom-tip{color:var(--secondary);font-size:.8rem;text-align:center}
+#legend+.zoom-tip{margin-top:10px}
+.card:has(.plot-active) .zoom-tip{color:var(--accent)}
+.interactive-plot{user-select:none;-webkit-user-select:none;cursor:pointer}
+.interactive-plot.plot-active{outline:1px solid var(--accent);border-radius:7px;cursor:crosshair}
+.interactive-plot.plot-active.zoomed{cursor:grab;touch-action:none}
 .interactive-plot.panning,.interactive-plot.panning *{cursor:grabbing!important}
 .interactive-plot.panning .tooltip{display:none}
 .interactive-plot:focus-visible{outline-offset:0}
@@ -291,7 +294,7 @@ form .hint,form .dialog-foot{grid-column:1/-1;margin:0}
   .zoom-tools [data-action=reset]{margin:0;padding-inline:6px}
   .zoom-tools output{min-width:43px}
   .front-bar .zoom-tools{flex-wrap:wrap}
-  .zoom-tip{display:none}
+  .front-foot .zoom-tip{order:3;flex-basis:100%}
   .curves-head .toggle{margin-left:0}
   #comparePanel .controls,#pickers.many{grid-template-columns:100%}
   #referenceRow{justify-content:space-between}

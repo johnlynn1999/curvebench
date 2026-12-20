@@ -13,9 +13,26 @@ const chartView=(()=>{
       '<button data-action="in" aria-label="Zoom in '+name+'" title="Zoom in">+</button>'+
       '<button data-action="reset" title="Reset zoom and pan">Reset view</button>';
     root.tabIndex=0;
-    root.setAttribute('aria-description','Scroll to zoom. Drag to pan after zooming. Use plus, minus, arrow keys and Home to reset.');
-    const v={bar,z:1,x:0,y:0};
+    root.setAttribute('aria-description','Click to enable wheel zoom and dragging. Press Escape to return to page scrolling. Keyboard controls are plus, minus, arrow keys and Home to reset.');
+    const hint=root.closest('section').querySelector('.zoom-tip');
+    const v={bar,z:1,x:0,y:0,active:false};
     views.set(root,v);
+    function activate(active){
+      v.active=active;
+      root.classList.toggle('plot-active',active);
+      hint.textContent=active?'Scroll to zoom · Drag to pan · Esc to exit':'Click chart to enable zoom and pan';
+      if(!active){
+        if(v.start&&root.hasPointerCapture(v.start.id))root.releasePointerCapture(v.start.id);
+        v.start=null;v.dragging=false;
+        root.classList.remove('panning');
+      }
+    }
+    v.deactivate=()=>activate(false);
+    const leave=e=>{if(v.active&&!root.contains(e.target))activate(false)};
+    document.addEventListener('pointerdown',leave,true);
+    document.addEventListener('focusin',leave,true);
+    document.addEventListener('keydown',e=>{if(v.active&&e.key==='Escape')activate(false)},true);
+    window.addEventListener('blur',v.deactivate);
     function schedule(){
       if(v.frame)return;
       v.frame=requestAnimationFrame(()=>{v.frame=0;paint(root,v)});
@@ -44,17 +61,23 @@ const chartView=(()=>{
       return u>=0&&u<=1&&t>=0&&t<=1?{u,t}:null;
     }
     root.addEventListener('wheel',e=>{
-      if(e.ctrlKey||e.metaKey||!e.deltaY||e.target.closest('.tooltip')||v.start)return;
+      if(!v.active||e.ctrlKey||e.metaKey||!e.deltaY||e.target.closest('.tooltip')||v.start)return;
       const at=location(e);
       if(!at)return;
       // Scrolling down at the full view carries on to the comparison panel.
-      if(v.z===1&&e.deltaY>0)return;
+      if(v.z===1&&e.deltaY>0){activate(false);return}
       e.preventDefault();
       const delta=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?250:1);
       zoom(Math.exp(-clamp(delta,-200,200)*.0027),at.u,at.t);
     },{passive:false});
     root.addEventListener('pointerdown',e=>{
       v.blockClick=false;
+      v.pending=null;
+      if(!v.active){
+        if(e.isPrimary&&e.button===0&&!e.target.closest('.tooltip'))
+          v.pending={x:e.clientX,y:e.clientY};
+        return;
+      }
       if(!e.isPrimary||e.button!==0||v.z===1||!location(e)||e.target.closest('.tooltip'))return;
       v.start={id:e.pointerId,px:e.clientX,py:e.clientY,x:v.x,y:v.y,
         width:v.chart.chartArea.width,height:v.chart.chartArea.height};
@@ -83,6 +106,11 @@ const chartView=(()=>{
     root.addEventListener('pointerleave',e=>{if(!v.dragging)finish(e)});
     root.addEventListener('click',e=>{
       if(v.blockClick&&e.detail){e.preventDefault();e.stopImmediatePropagation();v.blockClick=false}
+      // Only a completed click arms the plot. A first drag must not pan
+      // or leave wheel capture enabled on a previously inactive chart.
+      if(v.pending&&v.chart&&!e.target.closest('.tooltip')&&
+        Math.hypot(e.clientX-v.pending.x,e.clientY-v.pending.y)<5)activate(true);
+      v.pending=null;
     },true);
     root.addEventListener('keydown',e=>{
       if(e.target!==root||!v.chart||e.ctrlKey||e.metaKey)return;
@@ -134,7 +162,7 @@ const chartView=(()=>{
     const v=views.get(root)||controls(root);
     const {x,y}=chart.scales,log=x.type==='logarithmic';
     const identity=JSON.stringify([key,x.min,x.max,y.min,y.max,log]);
-    if(v.identity!==identity){v.z=1;v.x=v.y=0}
+    if(v.identity!==identity){v.deactivate();v.z=1;v.x=v.y=0}
     const original=axis=>({min:axis.options.min,max:axis.options.max});
     Object.assign(v,{chart,render,identity,log,origX:original(x),origY:original(y),
       x0:log?Math.log10(x.min):x.min,x1:log?Math.log10(x.max):x.max,y0:y.min,y1:y.max});
@@ -143,6 +171,7 @@ const chartView=(()=>{
   }
   function clear(root){
     const v=views.get(root)||controls(root);
+    v.deactivate();
     v.bar.hidden=true;v.chart=null;v.identity=null;
     root.classList.remove('zoomed','panning');
   }

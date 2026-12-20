@@ -6,7 +6,7 @@
   <title>Curvebench · Pareto frontier</title>
   <link rel="icon" type="image/png" sizes="192x192" href="curvebench.png?v=3">
   <link rel="apple-touch-icon" href="curvebench.png?v=3">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script>
     const systemTheme=matchMedia('(prefers-color-scheme: dark)');
     let preference='system';
@@ -19,7 +19,7 @@
   <script defer src="data.js?v=2"></script>
   <script defer src="aa-update.js"></script>
   <script defer src="chart-4.4.1.umd.js"></script>
-  <script defer src="chart-view.js?v=4"></script>
+  <script defer src="chart-view.js?v=5"></script>
   <script defer src="chart.js?v=4"></script>
   <script defer src="frontier.js?v=4"></script>
   <script defer src="app.js?v=3"></script>
@@ -76,7 +76,7 @@
       <div id="frontier" class="interactive-plot" role="group" aria-label="All model and effort settings"></div>
       <div class="front-bar front-foot">
         <button id="listFront" aria-expanded="false" aria-controls="frontRows"><span id="frontCount"></span><i data-icon="down"></i></button>
-        <span class="zoom-tip">Scroll to zoom · Drag to pan</span>
+        <span class="zoom-tip" role="status">Click chart to enable zoom and pan</span>
         <div class="scale-choice">Scale
           <div class="segmented" role="group" aria-label="Frontier scale">
             <button data-scale="log" aria-pressed="true">Log</button><button data-scale="linear" aria-pressed="false">Linear</button>
@@ -117,6 +117,7 @@
       <div id="modelLegend" aria-label="Selected models"></div>
       <div id="chart" class="interactive-plot" role="group" aria-label="Model scores by log cost"></div>
       <div id="legend" aria-label="Effort markers"></div>
+      <div class="zoom-tip" role="status">Click chart to enable zoom and pan</div>
     </section>
     <section class="card" aria-labelledby="pointsTitle">
       <div class="section-title"><h2 id="pointsTitle">Model data</h2></div>
