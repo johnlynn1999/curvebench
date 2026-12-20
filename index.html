@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Curvebench · Pareto frontier</title>
-  <link rel="icon" type="image/png" sizes="192x192" href="curvebench.png">
-  <link rel="apple-touch-icon" href="curvebench.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="icon" type="image/png" sizes="192x192" href="curvebench.png?v=2">
+  <link rel="apple-touch-icon" href="curvebench.png?v=2">
+  <link rel="stylesheet" href="style.css?v=5">
   <script>
     const systemTheme=matchMedia('(prefers-color-scheme: dark)');
     let preference='system';
@@ -27,11 +27,7 @@
 <body>
   <header><div class="wrap bar">
     <div class="identity">
-      <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
-        <rect width="36" height="36" fill="var(--a)" rx="8"/>
-        <path d="M7 25 14 14l7 6 8-11" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <circle cx="29" cy="9" r="2.5" fill="white"/><circle cx="7" cy="25" r="2.5" fill="white"/>
-      </svg>Curvebench
+      <img src="curvebench.png?v=2" width="32" height="32" alt="">Curvebench
     </div>
     <label class="benchmark"><i data-icon="layers"></i>
       <select id="benchmark" aria-label="Benchmark">

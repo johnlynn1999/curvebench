@@ -48,6 +48,7 @@ header{background:var(--paper);border-bottom:1px solid var(--border)}
 .bar,.identity,.benchmark,.intro,.meta,#source,.intro-actions,.section-title,.toggle,.controls,.picker>span,.dialog-head,.dialog-foot,.check,.tools,.update-tools,.effort,.family,.actions,footer,h3,#legend,#legend>span,#note,#feedStatus{display:flex;align-items:center}
 .bar{min-height:66px;gap:16px;padding-block:12px}
 .identity{font-size:1.15rem;font-weight:700;letter-spacing:-.02em;gap:9px}
+.identity img{display:block;border-radius:7px}
 .benchmark{position:relative;width:220px}
 .benchmark i,.picker i{position:absolute;pointer-events:none;color:var(--secondary)}
 .benchmark i:first-child{left:10px;color:var(--accent)}
@@ -325,7 +326,7 @@ form .hint,form .dialog-foot{grid-column:1/-1;margin:0}
 }
 @media(max-width:440px){
   .identity{font-size:1rem;gap:6px}
-  .identity svg{width:25px;height:25px}
+  .identity img{width:26px;height:26px;border-radius:6px}
   #theme button{padding:3px 6px}
   #manage{font-size:.8rem;padding:7px 8px}
   .benchmark{flex-basis:45%}
